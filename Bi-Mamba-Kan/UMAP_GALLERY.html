@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMAP Visualizations - ECG Model Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+        }
+        
+        .intro {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .umap-card {
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0e0;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .umap-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .umap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .umap-title {
+            font-size: 1.8em;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .performance-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .umap-image {
+            width: 100%;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .info-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .analysis {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .analysis-title {
+            font-weight: bold;
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .status-excellent {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .status-good {
+            color: #17a2b8;
+            font-weight: bold;
+        }
+        
+        .status-poor {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .section-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            margin: 40px 0 20px 0;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        
+        .path-box {
+            background: #2d3748;
+            color: #68d391;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        
+        .legend {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+            border: 2px solid #2196f3;
+        }
+        
+        .legend-title {
+            font-weight: bold;
+            color: #1976d2;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .color-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 UMAP Visualizations Gallery</h1>
+        <p class="subtitle">ECG Arrhythmia Classification - Feature Space Analysis</p>
+        
+        <div class="intro">
+            <h3>📊 What is UMAP?</h3>
+            <p><strong>UMAP (Uniform Manifold Approximation and Projection)</strong> is a dimensionality reduction technique that visualizes high-dimensional learned features in 2D space.</p>
+            <br>
+            <p><strong>How to interpret:</strong></p>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li>✅ <strong>Well-separated clusters</strong> = Model learned distinct features for each class</li>
+                <li>✅ <strong>Tight clusters</strong> = Consistent features within each class</li>
+                <li>⚠️ <strong>Overlapping regions</strong> = Model confusion between similar classes</li>
+                <li>⚠️ <strong>Scattered points</strong> = Weak feature learning</li>
+            </ul>
+        </div>
+
+        <!-- PTB Dataset -->
+        <div class="section-header">📈 PTB Dataset - Binary Classification</div>
+        
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">PTB Standard Model</div>
+                <div class="performance-badge">99.42% F1 ⭐</div>
+            </div>
+            
+            <img src="UMAP_Collection/PTB_Standard.png" alt="PTB UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp4/ptb_run_07_37/_seed_0/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Dataset</div>
+                    <div class="info-value">PTB (Binary)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Classes</div>
+                    <div class="info-value">2 (Normal, Abnormal)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Model</div>
+                    <div class="info-value">Standard (64/256)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Accuracy</div>
+                    <div class="info-value">99.42%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">99.42%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value status-excellent">✅ Target Achieved</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p>Perfect binary separation between Normal and Abnormal classes. Two distinct, well-separated clusters with minimal overlap. This represents ideal feature learning for binary classification.</p>
+            </div>
+        </div>
+
+        <!-- INCART Dataset -->
+        <div class="section-header">🫀 INCART Dataset - 4-Class Classification</div>
+        
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">INCART Best Model (Seed 3)</div>
+                <div class="performance-badge">80.05% F1 🏆</div>
+            </div>
+            
+            <img src="UMAP_Collection/INCART_Best_Seed3.png" alt="INCART Best UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp6/incart_balanced_combined_20_27/_seed_3/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Dataset</div>
+                    <div class="info-value">INCART (4-Class)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Classes</div>
+                    <div class="info-value">N, S, V, F</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Model</div>
+                    <div class="info-value">Optimized (128/512)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Loss Function</div>
+                    <div class="info-value">CombinedLoss (Focal+Dice)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Accuracy</div>
+                    <div class="info-value">99.38%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">80.05%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Class Weights</div>
+                    <div class="info-value">[0.38, 2.18, 2.18, 2.18]</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value status-good">✅ Best Single Model</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p><strong>Best feature separation achieved for INCART dataset.</strong> Large N (Normal) cluster dominates due to class imbalance (92.7% of data). Minority classes (S, V, F) form smaller but distinct clusters. The model successfully learned to separate rare arrhythmia types despite extreme imbalance.</p>
+            </div>
+        </div>
+
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">INCART Seed 2 (Transfer Learning)</div>
+                <div class="performance-badge">74.55% F1</div>
+            </div>
+            
+            <img src="UMAP_Collection/INCART_Seed2_Transfer.png" alt="INCART Seed 2 UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp8/incart_seed2_01_05/_seed_2/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Training Method</div>
+                    <div class="info-value">Transfer from MIT-BIH</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Accuracy</div>
+                    <div class="info-value">99.04%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">74.55%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Seed</div>
+                    <div class="info-value">2</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p>Transfer learning from MIT-BIH provides good initialization. Shows moderate clustering with clear N cluster and smaller minority class clusters. Part of ensemble strategy.</p>
+            </div>
+        </div>
+
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">INCART Seed 1 (Transfer Learning)</div>
+                <div class="performance-badge">64.64% F1</div>
+            </div>
+            
+            <img src="UMAP_Collection/INCART_Seed1_Transfer.png" alt="INCART Seed 1 UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp8/incart_seed1_01_05/_seed_1/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Training Method</div>
+                    <div class="info-value">Transfer from MIT-BIH</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">64.64%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Seed</div>
+                    <div class="info-value">1</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p>Different seed initialization shows varied clustering pattern. Contributes diversity to ensemble. Lower F1 but still useful for ensemble voting.</p>
+            </div>
+        </div>
+
+        <!-- MIT-BIH Dataset -->
+        <div class="section-header">💓 MIT-BIH Dataset - 5-Class Classification</div>
+        
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">MIT-BIH Optimized Model</div>
+                <div class="performance-badge">90.24% F1 🏆</div>
+            </div>
+            
+            <img src="UMAP_Collection/MITBIH_Optimized.png" alt="MIT-BIH Optimized UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp6/mit_optimized_combined_21_13/_seed_0/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Dataset</div>
+                    <div class="info-value">MIT-BIH (5-Class)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Classes</div>
+                    <div class="info-value">N, S, V, F, Q</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Model</div>
+                    <div class="info-value">Optimized (128/512)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Loss Function</div>
+                    <div class="info-value">CombinedLoss</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Accuracy</div>
+                    <div class="info-value">98.14%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">90.24%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value status-good">✅ Excellent Performance</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p><strong>Excellent 5-class separation.</strong> Five distinct clusters visible with minimal overlap. Some expected confusion between S (Supraventricular) and Q (Unknown) classes due to morphological similarities. N (Normal) and V (Ventricular) clusters are very well-defined.</p>
+            </div>
+        </div>
+
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">MIT-BIH Seed 1</div>
+                <div class="performance-badge">88.10% F1</div>
+            </div>
+            
+            <img src="UMAP_Collection/MITBIH_Seed1.png" alt="MIT-BIH Seed 1 UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp8/mit_seed1_01_06/_seed_1/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Accuracy</div>
+                    <div class="info-value">97.67%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value">88.10%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Seed</div>
+                    <div class="info-value">1</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p>Different seed shows similar clustering pattern with slight variations. Good for ensemble diversity. Five classes still well-separated.</p>
+            </div>
+        </div>
+
+        <!-- Failed Experiment -->
+        <div class="section-header">⚠️ Failed Experiment - Denoising Approach</div>
+        
+        <div class="umap-card">
+            <div class="umap-header">
+                <div class="umap-title">INCART Denoised (Failed)</div>
+                <div class="performance-badge status-poor">43% F1 ❌</div>
+            </div>
+            
+            <img src="UMAP_Collection/INCART_Denoised_Failed.png" alt="INCART Denoised UMAP" class="umap-image" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22400%22><rect width=%22800%22 height=%22400%22 fill=%22%23f0f0f0%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22%23999%22>Image not found - Check path</text></svg>'">
+            
+            <div class="path-box">experiments_logs/Exp7/incart_denoised_balanced_seed0_23_24/_seed_0/umap_plots/umap_.png</div>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Preprocessing</div>
+                    <div class="info-value">Wavelet + Bandpass Filter</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">F1-Score</div>
+                    <div class="info-value status-poor">43%</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value status-poor">❌ Failed Approach</div>
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <div class="analysis-title">📝 Analysis:</div>
+                <p><strong>Poor clustering demonstrates failed approach.</strong> Significant overlap between classes and scattered points indicate that denoising removed critical morphological features. This validates that the original ECG signal contains essential information that should not be filtered out.</p>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="legend">
+            <div class="legend-title">📊 Summary & Key Findings</div>
+            <ul style="margin-left: 20px; line-height: 1.8;">
+                <li><strong>Best PTB:</strong> 99.42% F1 - Perfect binary separation</li>
+                <li><strong>Best INCART:</strong> 80.05% F1 (Seed 3) - Excellent despite class imbalance</li>
+                <li><strong>Best MIT-BIH:</strong> 90.24% F1 - Strong 5-class separation</li>
+                <li><strong>Ensemble Benefit:</strong> Multiple seeds show clustering diversity beneficial for voting</li>
+                <li><strong>Denoising Impact:</strong> Negative - removed critical features (43% F1)</li>
+                <li><strong>Model Capacity:</strong> Larger models (128/512) show better clustering than standard (64/256)</li>
+                <li><strong>Transfer Learning:</strong> Helps initialization but challenged by extreme imbalance</li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+            <p style="color: #666; font-size: 0.9em;">
+                <strong>Total UMAP Plots:</strong> 28 across all experiments<br>
+                <strong>Datasets:</strong> PTB, MIT-BIH, INCART<br>
+                <strong>Last Updated:</strong> November 2024
+            </p>
+        </div>
+    </div>
+</body>
+</html>
